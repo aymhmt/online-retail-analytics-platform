@@ -1,0 +1,9 @@
+<section class="panel anomaly-panel standalone-anomaly">
+  <div class="panel-heading"><div><p class="panel-kicker">ML SIGNAL · ISOLATION FOREST</p><h2>İşlem anomalileri</h2></div><button class="scan-button" id="anomaly-scan-button" type="button">Taramayı çalıştır <span aria-hidden="true">↗</span></button></div>
+  <p class="anomaly-summary" id="anomaly-summary">Tutar bazlı model · Tarama henüz başlatılmadı</p>
+  <details class="anomaly-method">
+    <summary>Risk nasıl hesaplanıyor?</summary>
+    <p>Isolation Forest yalnızca tutar üzerinden çalışır ve işlemlerin yaklaşık %5’ini sapma adayı seçer. Buna tutarın üst %1 dilimde olması, aynı hesapta günde en az 5 işlem (veya günlük sıklık dağılımının %95 eşiği) ve 00:00 dışındaki gece saatleri (00:00 tarih alanı eksik olabileceği için kullanılmaz) ek kuralları eklenir. Risk puanı %65 model sapma puanı ve en fazla 3 kuralı dikkate alan %35 kural puanından oluşur; 0,70 ve üzeri yüksek, 0,40 ve üzeri orta, altı düşük risk olarak etiketlenir. Bir taramada oluşan puanlar sonraki taramalarda sabit kalır; yeni ETL yüklemesi puanları yeniler. Bunlar inceleme sinyalidir, dolandırıcılık kararı değildir.</p>
+  </details>
+  <div class="anomaly-results" id="anomaly-results" aria-live="polite"><div class="anomaly-empty">Tarama henüz başlatılmadı.</div></div>
+</section>

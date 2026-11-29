@@ -1,0 +1,30 @@
+<section class="kpi-grid" aria-label="Temel göstergeler">
+  <article class="kpi-card kpi-card-green"><div class="kpi-topline"><span>MÜŞTERİ</span><span class="kpi-marker"></span></div><strong class="kpi-value" id="kpi-customers">—</strong><span class="kpi-caption">Kayıtlı müşteri</span></article>
+  <article class="kpi-card kpi-card-blue"><div class="kpi-topline"><span>HESAP</span><span class="kpi-marker"></span></div><strong class="kpi-value" id="kpi-accounts">—</strong><span class="kpi-caption">Toplam hesap</span></article>
+  <article class="kpi-card kpi-card-orange"><div class="kpi-topline"><span>İŞLEM</span><span class="kpi-marker"></span></div><strong class="kpi-value" id="kpi-transactions">—</strong><span class="kpi-caption">Veri ambarındaki kayıt</span></article>
+  <article class="kpi-card kpi-card-ink"><div class="kpi-topline"><span>BRÜT İŞLEM HACMİ</span><span class="kpi-marker"></span></div><strong class="kpi-value kpi-currency" id="kpi-volume">—</strong><span class="kpi-caption" id="kpi-volume-caption">Net hareket —</span></article>
+</section>
+
+<section class="panel monthly-panel">
+  <div class="panel-heading"><div><p class="panel-kicker">HAREKET</p><h2>Aylık işlem hacmi</h2></div><div class="chart-tools"><span class="chart-unit">TUTAR · TRY</span><div class="chart-mode" role="group" aria-label="Aylık grafik türü"><button class="chart-mode-button" type="button" data-chart-mode="column" aria-pressed="false">Sütun</button><button class="chart-mode-button is-selected" type="button" data-chart-mode="line" aria-pressed="true">Çizgi</button></div></div></div>
+  <div class="monthly-chart" id="monthly-chart" aria-label="Aylara göre işlem tutarı grafiği" role="img"><div class="chart-loading">Veriler yükleniyor</div></div>
+  <div class="chart-footnote"><span class="legend-swatch"></span>İşlem tutarı <span class="negative-swatch"></span>Eksi değer aşağı yönlü <button class="chart-ai-button" type="button" data-analyze-chart="monthly">✦ AI ile analiz et</button></div>
+  <div class="chart-ai-result" id="monthly-chart-ai-result" aria-live="polite"></div>
+</section>
+
+<section class="analysis-section" aria-labelledby="overview-transactions-heading">
+  <div class="section-title-row"><div><p class="panel-kicker">TRANSACTIONS</p><h2 id="overview-transactions-heading">İşlem akışı ve kanallar</h2></div><span class="chart-unit">İŞLEM KIRILIMLARI</span></div>
+  {% include "pages/transactions.html" %}
+</section>
+
+<section class="analysis-section" aria-labelledby="overview-expenses-heading">
+  <div class="section-title-row"><div><p class="panel-kicker">EXPENSES</p><h2 id="overview-expenses-heading">Departman ve kategori giderleri</h2></div><span class="chart-unit">DOĞRULANMIŞ HARCAMALAR</span></div>
+  {% include "pages/expenses.html" %}
+</section>
+
+<section class="analysis-section" aria-labelledby="overview-revenue-heading">
+  <div class="section-title-row"><div><p class="panel-kicker">REVENUE</p><h2 id="overview-revenue-heading">Aylık gelir proxy’si</h2></div><span class="chart-unit">POZİTİF İŞLEM TUTARI · TRY</span></div>
+  {% include "pages/revenue.html" %}
+</section>
+
+{% include "pages/portfolio.html" %}

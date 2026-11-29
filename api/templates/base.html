@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3f5f2">
+  <title>Vega Finans | {{ page_title }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/styles.css?v={{ app_version }}">
+  <script src="/assets/app.js?v={{ app_version }}" defer></script>
+</head>
+<body data-page="{{ page }}">
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Ana gezinme">
+      <div class="sidebar-header">
+        <a class="brand" href="/" aria-label="Vega Finans ana sayfa">
+          <span class="brand-copy"><strong>VEGA FİNANS</strong><small>VEGA · DATA OFFICE</small></span>
+        </a>
+        <button class="menu-toggle" id="nav-toggle" type="button" aria-label="Menüyü aç" aria-expanded="false" aria-controls="primary-nav">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+
+      <nav class="primary-nav" id="primary-nav" aria-label="Sayfalar">
+        {% set item = overview_item %}
+        <a class="nav-link{% if item.path == request.url.path %} is-active{% endif %}" href="{{ item.path }}"{% if item.path == request.url.path %} aria-current="page"{% endif %}>
+          <span class="nav-icon" aria-hidden="true">⌂</span>{{ item.label }}
+        </a>
+        {% for group in nav_groups %}
+        <div class="nav-group-label">{{ group["title"] }}</div>
+        {% for item in group["items"] %}
+        <a class="nav-link{% if item.path == request.url.path %} is-active{% endif %}" href="{{ item.path }}"{% if item.path == request.url.path %} aria-current="page"{% endif %}>
+          <span class="nav-icon" aria-hidden="true">{% if group["title"] == 'DATA' %}◫{% elif group["title"] == 'BUSINESS' %}▤{% elif group["title"] == 'AI & ML' %}✳{% else %}⚙{% endif %}</span>{{ item.label }}
+        </a>
+        {% endfor %}
+        {% if group["title"] == 'AI & ML' %}
+        {% set item = analyst_item %}
+        <a class="nav-link nav-link-feature{% if item.path == request.url.path %} is-active{% endif %}" href="{{ item.path }}"{% if item.path == request.url.path %} aria-current="page"{% endif %}>
+          <span class="nav-icon" aria-hidden="true">✦</span>{{ item.label }}
+        </a>
+        {% endif %}
+        {% endfor %}
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="warehouse-note">
+          <span class="status-dot" id="sidebar-status-dot"></span>
+          <div><strong>Veri ambarı</strong><small id="sidebar-status">Bağlantı denetleniyor</small></div>
+        </div>
+        <a class="docs-link" href="/docs" target="_blank" rel="noreferrer">API dokümantasyonu <span aria-hidden="true">↗</span></a>
+        <div class="sidebar-foot">Vega Finans <span>·</span> 2026</div>
+      </div>
+    </aside>
+
+    <main class="main-area" id="top">
+      <header class="topbar">
+        <div class="eyebrow"><span class="eyebrow-line"></span>DATA &amp; AI PLATFORM</div>
+        <div class="topbar-actions">
+          <span class="live-status"><span class="status-dot" id="top-status-dot"></span><span id="top-status">Bağlanıyor</span></span>
+          <button class="refresh-button" id="refresh-button" type="button" title="Bu sayfanın verilerini yenile">
+            <span class="refresh-symbol" aria-hidden="true">↻</span><span>Yenile</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="page-heading">
+        <div>
+          <p class="section-kicker">VEGA FİNANS <span>/</span> ANALİTİK</p>
+          <h1>{{ page_title }}<span class="heading-period">.</span></h1>
+          <p class="heading-subtitle">{{ page_subtitle }}</p>
+        </div>
+        {% if page in ["overview", "transactions"] %}
+        <div class="period-control">
+          <label for="period-select">İşlem grafiği</label>
+          <select id="period-select" aria-label="Grafikte gösterilecek dönem">
+            <option value="6">Son 6 ay</option>
+            <option value="12" selected>Son 12 ay</option>
+            <option value="all">Tüm dönem</option>
+          </select>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="page-content{% if page == 'analyst' %} page-content-analyst{% endif %}">
+        {% block content %}{% endblock %}
+        <footer class="page-footer">
+          <span>VEGA FİNANS <b>·</b> VERİ AMBARI</span>
+          <span id="last-updated">Henüz güncellenmedi</span>
+        </footer>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{% if page != "overview" %}
+<section class="panel monthly-panel">
+  <div class="panel-heading"><div><p class="panel-kicker">ZAMAN SERİSİ</p><h2>Aylık işlem hacmi</h2></div><div class="chart-tools"><span class="chart-unit">TUTAR · TRY</span><div class="chart-mode" role="group" aria-label="Aylık grafik türü"><button class="chart-mode-button" type="button" data-chart-mode="column" aria-pressed="false">Sütun</button><button class="chart-mode-button is-selected" type="button" data-chart-mode="line" aria-pressed="true">Çizgi</button></div></div></div>
+  <div class="monthly-chart" id="monthly-chart" aria-label="Aylara göre işlem tutarı grafiği" role="img"><div class="chart-loading">Veriler yükleniyor</div></div>
+  <div class="chart-footnote"><span class="legend-swatch"></span>İşlem tutarı <span class="negative-swatch"></span>Eksi değer aşağı yönlü <button class="chart-ai-button" type="button" data-analyze-chart="monthly">✦ AI ile analiz et</button></div>
+  <div class="chart-ai-result" id="monthly-chart-ai-result" aria-live="polite"></div>
+</section>
+{% endif %}
+<div class="analysis-grid page-section-gap">
+  <section class="panel breakdown-panel"><div class="panel-heading panel-heading-small"><div><p class="panel-kicker">DAĞILIM</p><h3>İşlem kanalları</h3></div><span class="mini-total" id="channel-total">—</span></div><div class="donut-layout"><div class="donut-visual" id="channel-donut" role="img" aria-label="Kanala göre işlem dağılımı"></div><div class="donut-legend" id="channel-chart"></div></div></section>
+  <section class="panel breakdown-panel"><div class="panel-heading panel-heading-small"><div><p class="panel-kicker">BRÜT HACİM</p><h3>İşlem türleri</h3></div><span class="mini-total" id="transaction-type-total">—</span></div><div class="breakdown-chart" id="transaction-type-chart" aria-label="İşlem türü ve hacim dağılımı"></div></section>
+</div>

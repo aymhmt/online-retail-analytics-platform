@@ -1,0 +1,9 @@
+<aside class="analyst-panel analyst-panel-page" id="analyst" aria-label="AI Analist">
+  <div class="analyst-header"><div class="analyst-orbit" aria-hidden="true"><span></span></div><div><p class="panel-kicker">FINANSAL VERİ ANALİTİĞİ</p><h2>AI Analist</h2></div><span class="analyst-live">SQL · RAG</span></div>
+  <div class="analyst-tabs" role="tablist" aria-label="Analist modu"><button class="analyst-tab is-selected" type="button" role="tab" aria-selected="true" data-mode="sql">Veri ambarı</button><button class="analyst-tab" type="button" role="tab" aria-selected="false" data-mode="documents">Şirket dokümanları</button></div>
+  <div class="chat-context" id="chat-context">Finansal veriler hakkında sorun</div>
+  <div class="chat-messages" id="chat-messages" aria-live="polite" aria-relevant="additions"><div class="assistant-message welcome-message"><span class="message-label">AI ASİSTANI <span>·</span> ŞİMDİ</span><p>Merhaba. Bugün hangi veriye birlikte bakalım?</p></div></div>
+  <div class="suggestion-list" id="suggestion-list"><button type="button" class="suggestion-chip" data-question="Aylık işlem hacmini özetle">Aylık işlem hacmi <span>↗</span></button><button type="button" class="suggestion-chip" data-question="Gideri en yüksek departman hangisi?">En yüksek gider <span>↗</span></button></div>
+  <form class="question-form" id="question-form"><label class="visually-hidden" for="question-input">AI Analist'e soru yaz</label><textarea id="question-input" name="question" rows="2" maxlength="2000" placeholder="Bir soru yazın..." required></textarea><div class="composer-bottom"><span>Yanıtlar mevcut veriye dayanır</span><button class="send-button" id="send-button" type="submit" aria-label="Soruyu gönder" title="Gönder"><span aria-hidden="true">↑</span></button></div></form>
+  <div class="analyst-footnote"><span class="status-dot"></span> Yanıtlar Vega Finans kaynaklarından üretilir</div>
+</aside>

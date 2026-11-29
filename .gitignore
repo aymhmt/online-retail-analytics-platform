@@ -1,0 +1,14 @@
+.env
+.env.auth
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.DS_Store
+veri_ambari.db
+data/processed/*.preclean-*.db
+data/raw/
+data/processed/
+data/source_api/
+rag/vectorstore/
+models/
