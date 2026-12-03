@@ -5,17 +5,17 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 WAREHOUSE_PATH = Path(
     os.getenv(
-        "VEGA_WAREHOUSE_PATH",
-        str(PROJECT_ROOT / "data" / "processed" / "veri_ambari.db"),
+        "RETAIL_WAREHOUSE_PATH",
+        str(PROJECT_ROOT / "data" / "processed" / "online_retail_benchmark.db"),
     )
 ).expanduser()
 
 WAREHOUSE_TABLES = (
-    "dim_musteri",
-    "dim_hesap",
-    "dim_departman",
-    "fact_islem",
-    "fact_gider",
+    "dim_customer",
+    "dim_product",
+    "dim_invoice",
+    "fact_sales_line",
+    "dataset_metadata",
 )
 
 

@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="retail-error" id="page-error" role="status" aria-live="polite"></div>
+
+{% if page == "overview" %}
+<section class="kpi-grid" aria-label="Perakende performans göstergeleri">
+  <article class="kpi-card kpi-card-green"><div class="kpi-topline"><span>MÜŞTERİ</span><span class="kpi-marker"></span></div><strong class="kpi-value" id="kpi-customers">—</strong><span class="kpi-caption">Kaynak CustomerID</span></article>
+  <article class="kpi-card kpi-card-blue"><div class="kpi-topline"><span>ÜRÜN</span><span class="kpi-marker"></span></div><strong class="kpi-value" id="kpi-products">—</strong><span class="kpi-caption">Benzersiz ürün kodu</span></article>
+  <article class="kpi-card kpi-card-orange"><div class="kpi-topline"><span>SİPARİŞ</span><span class="kpi-marker"></span></div><strong class="kpi-value" id="kpi-orders">—</strong><span class="kpi-caption">İptal olmayan faturalar</span></article>
+  <article class="kpi-card kpi-card-ink"><div class="kpi-topline"><span>NET SATIŞ</span><span class="kpi-marker"></span></div><strong class="kpi-value" id="kpi-net-sales">—</strong><span class="kpi-caption">İade satırları netleştirilmiş · GBP</span></article>
+  <article class="kpi-card kpi-card-blue"><div class="kpi-topline"><span>İADELER</span><span class="kpi-marker"></span></div><strong class="kpi-value" id="kpi-return-sales">—</strong><span class="kpi-caption">İptal olmayan faturalardaki negatif satırlar</span></article>
+</section>
+<section class="panel">
+  <div class="panel-heading"><div><p class="panel-kicker">SATIŞ EĞİLİMİ</p><h2>Aylık net satış</h2></div><span class="chart-unit">GBP · İADELER NETLEŞTİRİLİR</span></div>
+  <div class="retail-chart" id="overview-sales-chart"></div>
+</section>
+<section class="analysis-grid page-section-gap">
+  <article class="panel"><div class="panel-heading"><div><p class="panel-kicker">ÜRÜN</p><h2>Net satışta öne çıkanlar</h2></div></div><div id="overview-products"></div></article>
+  <article class="panel"><div class="panel-heading"><div><p class="panel-kicker">ÜLKE</p><h2>Başlıca satış pazarları</h2></div></div><div id="overview-countries"></div></article>
+</section>
+<p class="data-note">Kaynak: UCI Online Retail · 01.12.2010–09.12.2011. Bu tarihsel benchmark güncel satış performansını temsil etmez; kaynakta doğrudan müşteri kimlik bilgisi bulunmaz.</p>
+
+{% elif page == "sales" %}
+<section class="analysis-grid">
+  <article class="panel"><div class="panel-heading"><div><p class="panel-kicker">GBP</p><h2>Aylık net satış</h2></div></div><div class="retail-chart" id="sales-monthly-chart"></div></article>
+  <article class="panel"><div class="panel-heading"><div><p class="panel-kicker">GBP</p><h2>Aylık iade tutarı</h2></div></div><div class="retail-chart" id="sales-return-chart"></div></article>
+</section>
+<section class="panel page-section-gap"><div class="panel-heading"><div><p class="panel-kicker">FATURALAR</p><h2>Son faturalar</h2></div></div><div class="table-scroll"><table class="transaction-table"><thead><tr><th>FATURA</th><th>TARİH</th><th>MÜŞTERİ</th><th>ÜLKE</th><th class="numeric-cell">KALEM</th><th class="numeric-cell">TOPLAM · GBP</th><th>DURUM</th></tr></thead><tbody id="invoice-rows"></tbody></table></div></section>
+<p class="data-note">İptal faturaları satış toplamından hariçtir. İptal olmayan faturadaki negatif satırlar iadeyi gösterir; net satış, pozitif ve negatif satırların toplamıdır.</p>
+
+{% elif page == "customers" %}
+<section class="panel">
+  <form class="retail-search" id="customer-search-form"><label class="visually-hidden" for="customer-search-input">Müşteri ara</label><input id="customer-search-input" type="search" maxlength="80" placeholder="CustomerID veya ülke"><button class="scan-button" type="submit">Ara</button><span id="customer-result-count"></span></form>
+  <div class="table-scroll"><table class="transaction-table"><thead><tr><th>MÜŞTERİ NO</th><th>ÜLKE</th><th class="numeric-cell">SİPARİŞ</th><th class="numeric-cell">NET SATIŞ · GBP</th><th>SON ALIŞVERİŞ</th><th class="numeric-cell">RECENCY · GÜN</th></tr></thead><tbody id="customer-rows"></tbody></table></div>
+</section>
+<p class="data-note">Recency, 09.12.2011 tarihli gözlem sonuna göre hesaplanır; bugünkü müşteri durumu veya churn olasılığı değildir.</p>
+<section class="panel page-section-gap" id="customer-profile"><p class="data-note">Profil için listeden pseudonim müşteri numarası seçin. Kaynakta ad, e-posta ve telefon yoktur.</p></section>
+
+{% elif page == "products" %}
+<section class="panel">
+  <form class="retail-search" id="product-search-form"><label class="visually-hidden" for="product-search-input">Ürün ara</label><input id="product-search-input" type="search" maxlength="100" placeholder="Ürün kodu veya açıklama"><button class="scan-button" type="submit">Ara</button><span id="product-result-count"></span></form>
+  <div class="table-scroll"><table class="transaction-table"><thead><tr><th>ÜRÜN KODU</th><th>AÇIKLAMA</th><th class="numeric-cell">SİPARİŞ</th><th class="numeric-cell">SATILAN ADET</th><th class="numeric-cell">NET SATIŞ · GBP</th></tr></thead><tbody id="product-rows"></tbody></table></div>
+</section>
+
+{% elif page == "activity" %}
+<section class="panel"><div class="panel-heading"><div><p class="panel-kicker">GÖZLEM PENCERESİ</p><h2 id="activity-as-of">Inaktivite sinyali hazırlanıyor</h2></div><strong class="mini-total" id="activity-high-count">—</strong></div><p class="data-note" id="activity-caveat"></p><div class="table-scroll"><table class="transaction-table"><thead><tr><th>CUSTOMER ID</th><th>ÜLKE</th><th>AKTİVİTE</th><th class="numeric-cell">SİPARİŞ</th><th class="numeric-cell">RECENCY · GÜN</th><th class="numeric-cell">ÖNCELİK SİNYALİ</th></tr></thead><tbody id="activity-rows"></tbody></table></div></section>
+
+{% elif page == "segments" %}
+<section class="panel"><div class="panel-heading"><div><p class="panel-kicker">RFM · K-MEANS</p><h2>Müşteri kümeleri</h2></div><span id="segment-summary"></span></div><p class="data-note" id="segment-caveat"></p></section>
+<section class="segment-profile-grid" id="segment-profiles" aria-label="Küme profilleri"></section>
+<section class="panel"><div class="table-scroll"><table class="transaction-table"><thead><tr><th>MÜŞTERİ NO</th><th>ÜLKE</th><th>SEGMENT</th><th class="numeric-cell">RECENCY · GÜN</th><th class="numeric-cell">SİPARİŞ</th><th class="numeric-cell">NET SATIŞ · GBP</th></tr></thead><tbody id="segment-rows"></tbody></table></div></section>
+
+{% elif page == "anomalies" %}
+<section class="panel"><div class="panel-heading"><div><p class="panel-kicker">ISOLATION FOREST</p><h2>Satış satırı sapma adayları</h2></div><button class="scan-button" id="outlier-refresh" type="button">Yeniden tara</button></div><p class="data-note" id="outlier-caveat"></p><div class="table-scroll"><table class="transaction-table"><thead><tr><th>SATIR</th><th>FATURA / TARİH</th><th>ÜRÜN</th><th class="numeric-cell">ADET</th><th class="numeric-cell">BİRİM · GBP</th><th class="numeric-cell">SATIR · GBP</th><th class="numeric-cell">ÖNCELİK</th><th>GÖSTERGE</th></tr></thead><tbody id="outlier-rows"></tbody></table></div></section>
+
+{% elif page == "forecast" %}
+<section class="panel">
+  <form class="retail-search" id="forecast-form"><label for="forecast-metric">Ölçüt</label><select id="forecast-metric"><option value="net_sales_gbp">Net satış · GBP</option><option value="order_count">Sipariş sayısı</option><option value="units_sold">Satılan adet</option></select><label for="forecast-horizon">Ufuk</label><select id="forecast-horizon"><option value="1">1 ay</option><option value="3" selected>3 ay</option><option value="6">6 ay</option></select><button class="scan-button" type="submit">Tahmin et</button></form>
+  <div id="forecast-summary"></div><p class="data-note" id="forecast-caveat"></p><div class="retail-chart" id="forecast-chart"></div><div class="table-scroll"><table class="transaction-table"><thead><tr><th>MODEL</th><th class="numeric-cell">MAE</th><th class="numeric-cell">RMSE</th><th class="numeric-cell">BACKTEST</th></tr></thead><tbody id="forecast-evaluation"></tbody></table></div>
+</section>
+
+{% elif page == "quality" %}
+<section class="panel"><div class="panel-heading"><div><p class="panel-kicker">VERİ KALİTESİ</p><h2 id="quality-summary">Kontroller yükleniyor</h2></div><span id="quality-integrity"></span></div><div class="table-scroll"><table class="transaction-table"><thead><tr><th>TABLO</th><th>KONTROL</th><th class="numeric-cell">KAYIT</th><th class="numeric-cell">GEÇERSİZ</th><th class="numeric-cell">TEKRAR</th><th class="numeric-cell">SKOR</th></tr></thead><tbody id="quality-rows"></tbody></table></div></section>
+
+{% elif page == "analyst" %}
+<section class="panel analyst-retail">
+  <div class="analyst-header"><div><p class="panel-kicker">UCI ONLINE RETAIL</p><h2>Veri analisti</h2></div><span class="analyst-live">SQL · RAG</span></div>
+  <div class="chat-context" id="chat-context">Yalnızca bağlı perakende veri ambarına dayanır.</div>
+  <div class="chat-messages" id="chat-messages" aria-live="polite"><div class="assistant-message welcome-message"><p>Satış, ürünler, RFM veya müşteri aktivitesi hakkında sorun.</p></div></div>
+  <div class="suggestion-list"><button type="button" class="suggestion-chip" data-question="Aylık net satışları özetle">Aylık net satış <span>↗</span></button><button type="button" class="suggestion-chip" data-question="Net satışta öne çıkan ürünler hangileri?">Öne çıkan ürünler <span>↗</span></button></div>
+  <form class="question-form" id="question-form"><label class="visually-hidden" for="question-input">Soru yaz</label><textarea id="question-input" rows="2" maxlength="2000" placeholder="Bir soru yazın..." required></textarea><button class="send-button" id="send-button" type="submit">Gönder</button></form>
+</section>
+
+{% else %}
+<section class="panel"><div class="panel-heading"><div><p class="panel-kicker">PLATFORM</p><h2>{{ page_title }}</h2></div></div><pre class="retail-json" id="generic-report">Veriler yükleniyor</pre></section>
+{% endif %}
+{% endblock %}

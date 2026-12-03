@@ -5,15 +5,16 @@ from types import SimpleNamespace
 from google import genai
 from google.genai.errors import APIError
 
-from api.services import ai_tools
-from scripts import rag_config, sql_agent
+from api.routes import ai as ai_route
+from api.routes.ai import QuestionRequest
+from scripts import rag_config, retail_sql_agent
 
 
 def test_gemini_model_uses_supported_default_and_environment_override(monkeypatch):
-    monkeypatch.delenv("VEGA_GEMINI_MODEL", raising=False)
+    monkeypatch.delenv("RETAIL_GEMINI_MODEL", raising=False)
     assert rag_config.get_gemini_model() == "gemini-2.5-flash"
 
-    monkeypatch.setenv("VEGA_GEMINI_MODEL", "custom-model")
+    monkeypatch.setenv("RETAIL_GEMINI_MODEL", "custom-model")
     assert rag_config.get_gemini_model() == "custom-model"
 
 
@@ -43,19 +44,22 @@ def test_sql_analyst_passes_model_to_gemini(monkeypatch):
             }
 
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
-    monkeypatch.setenv("VEGA_GEMINI_MODEL", "gemini-2.5-flash")
+    monkeypatch.setenv("RETAIL_GEMINI_MODEL", "gemini-2.5-flash")
     monkeypatch.setattr(genai, "Client", lambda api_key: FakeClient())
-    monkeypatch.setattr(sql_agent, "SQLAgent", FakeSQLAgent)
+    monkeypatch.setattr(retail_sql_agent, "SQLAgent", FakeSQLAgent)
+    ai_route._get_sql_agent.cache_clear()
 
-    result = ai_tools._tool_sql("Kaç kayıt var?")
+    result = ai_route.ask_sql_analyst(QuestionRequest(question="Kaç kayıt var?"))
 
-    assert result[0]["answer"] == "Bir kayıt bulundu."
+    assert result["cevap"] == "Bir kayıt bulundu."
+    assert result["satirlar"] == [{"1": 1}]
     assert calls == [
         {
             "model": "gemini-2.5-flash",
             "contents": "system prompt\n\nKaç kayıt var?",
         }
     ]
+    ai_route._get_sql_agent.cache_clear()
 
 
 def test_document_generation_falls_back_when_configured_model_returns_404(monkeypatch):

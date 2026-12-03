@@ -15,8 +15,6 @@ RUN pip install --extra-index-url https://download.pytorch.org/whl/cpu "torch==2
     && pip install -r requirements.txt
 
 COPY api ./api
-COPY analytics ./analytics
-COPY data/ai ./data/ai
 COPY docs ./docs
 COPY ml ./ml
 COPY rag ./rag

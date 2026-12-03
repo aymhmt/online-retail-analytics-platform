@@ -26,7 +26,7 @@ def get_logger(name: str) -> logging.Logger:
     return logger
 
 
-log = get_logger("finance_rag")
+log = get_logger("retail_rag")
 
 def _split_oversized_chunk(text: str, section: str) -> list[dict]:
 

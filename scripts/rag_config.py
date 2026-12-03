@@ -5,19 +5,24 @@ from dataclasses import dataclass
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-DOCS_DIR = Path(os.environ.get("VEGA_DOCS_DIR", str(BASE_DIR / "docs")))
+DOCS_DIR = Path(
+    os.environ.get("RETAIL_DOCS_DIR", str(BASE_DIR / "docs" / "retail"))
+)
 VECTOR_DB_DIR = Path(
-    os.environ.get("VEGA_VECTOR_DB_DIR", str(BASE_DIR / "rag" / "vectorstore"))
+    os.environ.get(
+        "RETAIL_VECTOR_DB_DIR",
+        str(BASE_DIR / "rag" / "retail_vectorstore"),
+    )
 )
 
 
-COLLECTION_NAME = os.environ.get("VEGA_COLLECTION_NAME", "vega_finans_docs")
-EMBEDDING_MODEL_NAME = os.environ.get("VEGA_EMBEDDING_MODEL", "BAAI/bge-m3")
+COLLECTION_NAME = os.environ.get("RETAIL_COLLECTION_NAME", "retaillens_docs")
+EMBEDDING_MODEL_NAME = os.environ.get("RETAIL_EMBEDDING_MODEL", "BAAI/bge-m3")
 DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
 
 
 def get_gemini_model() -> str:
-    return os.environ.get("VEGA_GEMINI_MODEL", DEFAULT_GEMINI_MODEL)
+    return os.environ.get("RETAIL_GEMINI_MODEL", DEFAULT_GEMINI_MODEL)
 
 
 @dataclass(frozen=True)

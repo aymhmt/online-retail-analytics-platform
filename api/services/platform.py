@@ -1,33 +1,139 @@
 import os
 
-from api.services.etl_monitoring import list_etl_runs
-from api.services.governance import get_data_catalog
-from api.services.warehouse import PROJECT_ROOT, WAREHOUSE_PATH, get_table_counts
+from api.services.warehouse import WAREHOUSE_PATH, WAREHOUSE_TABLES, connect_warehouse, get_table_counts
+
+TABLE_METADATA = {
+    "dim_customer": {
+        "source": "UCI Online Retail / CustomerID (pseudonim; doğrudan kimlik bilgisi yok)",
+        "grain": "Bir satır kaynak müşteri numarasıdır",
+        "columns": {
+            "customer_id": "Kaynağın pseudonim müşteri numarası",
+            "country": "Kaynak ülke alanı",
+        },
+    },
+    "dim_product": {
+        "source": "UCI Online Retail / StockCode ve Description",
+        "grain": "Bir satır kaynak ürün kodudur",
+        "columns": {"product_id": "Kaynak ürün kodu", "description": "Kaynak ürün açıklaması"},
+    },
+    "dim_invoice": {
+        "source": "UCI Online Retail / InvoiceNo, InvoiceDate, CustomerID, Country",
+        "grain": "Bir satır faturadır; C ile başlayan faturalar iptal olarak işaretlenir",
+        "columns": {
+            "invoice_no": "Kaynak fatura numarası",
+            "customer_id": "dim_customer.customer_id; kaynakta yoksa NULL",
+            "invoice_date": "Fatura tarihi ve saati",
+            "country": "Kaynak ülke alanı",
+            "is_cancellation": "İptal faturası göstergesi",
+        },
+    },
+    "fact_sales_line": {
+        "source": "UCI Online Retail / fatura satırları",
+        "grain": "Bir satır bir fatura-ürün kalemidir",
+        "columns": {
+            "line_id": "İçe aktarma sırasında oluşturulan satır anahtarı",
+            "invoice_no": "dim_invoice.invoice_no",
+            "product_id": "dim_product.product_id",
+            "quantity": "Satış miktarı; iade miktarları negatif olabilir",
+            "unit_price_gbp": "Birim fiyat (GBP)",
+            "line_total_gbp": "quantity × unit_price_gbp (GBP)",
+        },
+    },
+    "dataset_metadata": {
+        "source": "UCI Machine Learning Repository",
+        "grain": "Bir satır içe aktarılan veri kümesi sürümüdür",
+        "columns": {
+            "source_url": "Resmî veri kümesi sayfası",
+            "doi": "Kalıcı veri kümesi referansı",
+            "license": "Yeniden kullanım lisansı",
+            "attribution": "Gerekli atıf",
+            "archive_sha256": "İndirilen kaynak arşivin SHA-256 özeti",
+        },
+    },
+}
+
+
+def _last_updated() -> str | None:
+    if not WAREHOUSE_PATH.is_file():
+        return None
+    with connect_warehouse() as connection:
+        row = connection.execute(
+            "SELECT imported_at_utc FROM dataset_metadata LIMIT 1"
+        ).fetchone()
+    return row[0] if row else None
+
+
+def get_retail_catalog() -> dict:
+    with connect_warehouse() as connection:
+        tables = []
+        for table in WAREHOUSE_TABLES:
+            columns = [
+                row[1] for row in connection.execute(f'PRAGMA table_info("{table}")')
+            ]
+            metadata = TABLE_METADATA[table]
+            tables.append(
+                {
+                    "table": table,
+                    "source": metadata["source"],
+                    "grain": metadata["grain"],
+                    "record_count": connection.execute(
+                        f'SELECT COUNT(*) FROM "{table}"'
+                    ).fetchone()[0],
+                    "columns": [
+                        {
+                            "name": column,
+                            "description": metadata["columns"].get(
+                                column, "Kaynak veri alanı"
+                            ),
+                        }
+                        for column in columns
+                    ],
+                }
+            )
+    return {"last_updated": _last_updated(), "tables": tables}
+
+
+def get_retail_lineage() -> dict:
+    updated = _last_updated()
+    steps = [
+        ("UCI Online Retail ZIP", "SHA-256 özeti ve lisans/atıf metadatasını kaydet", "dataset_metadata"),
+        ("InvoiceNo, CustomerID, StockCode", "Kaynak kimliklerini pseudonim ve NULL değerleri koruyarak normalize et", "dim_invoice + dim_customer + dim_product"),
+        ("InvoiceNo + StockCode + Quantity + UnitPrice", "Fatura kalemlerini koru; tutarı GBP olarak hesapla; negatif iadeleri ve iptalleri işaretle", "fact_sales_line"),
+        ("Retail SQLite yıldız şeması", "Salt-okunur analitik sorgular ve RFM/inaktivite benchmark'ı", "API + dashboard + ML"),
+    ]
+    return {
+        "last_updated": updated,
+        "lineage": [
+            {
+                "source": source,
+                "transformation": transform,
+                "destination": destination,
+                "last_updated": updated,
+            }
+            for source, transform, destination in steps
+        ],
+    }
 
 
 def get_data_source_status() -> dict:
-    csv_path = os.getenv("VEGA_EXPENSE_CSV", str(PROJECT_ROOT / "data" / "processed" / "expense_report_clean.csv"))
-    mysql_configured = bool(os.getenv("VEGA_MYSQL_PASSWORD") or os.getenv("MYSQL_PASSWORD"))
-    sources = [
-        {"name": "MySQL", "kind": "database", "configured": mysql_configured, "detail": "Bağlantı bilgisi gizli"},
-        {"name": "Gider CSV/Excel", "kind": "file", "configured": os.path.isfile(csv_path), "detail": "Yol: proje içi veya VEGA_EXPENSE_CSV"},
-    ]
-    for name, variable in (
-        ("Müşteri REST API", "VEGA_API_CUSTOMERS_URL"),
-        ("Hesap REST API", "VEGA_API_ACCOUNTS_URL"),
-        ("İşlem REST API", "VEGA_API_TRANSACTIONS_URL"),
-        ("Gider REST API", "VEGA_API_EXPENSES_URL"),
-    ):
-        sources.append({"name": name, "kind": "rest_api", "configured": bool(os.getenv(variable)), "detail": f"{variable} {'tanımlı' if os.getenv(variable) else 'boş'}"})
-    return {"sources": sources}
+    available = WAREHOUSE_PATH.is_file()
+    details = "Kaynak indirilip içe aktarıldı." if available else "Henüz içe aktarılmadı."
+    return {
+        "sources": [
+            {
+                "name": "UCI Online Retail",
+                "kind": "public_dataset",
+                "configured": available,
+                "source_url": "https://archive.ics.uci.edu/dataset/352/online+retail",
+                "detail": details,
+            }
+        ]
+    }
 
 
 def get_warehouse_overview() -> dict:
-    catalog = get_data_catalog()
-    try:
-        size_bytes = WAREHOUSE_PATH.stat().st_size
-    except OSError:
-        size_bytes = 0
+    catalog = get_retail_catalog()
+    size_bytes = WAREHOUSE_PATH.stat().st_size if WAREHOUSE_PATH.is_file() else 0
     return {
         "path": str(WAREHOUSE_PATH),
         "size_bytes": size_bytes,
@@ -39,15 +145,17 @@ def get_warehouse_overview() -> dict:
 
 
 def get_system_status() -> dict:
-    tables = get_table_counts()
-    runs = list_etl_runs(limit=1)
+    available = WAREHOUSE_PATH.is_file()
+    tables = get_table_counts() if available else {}
     return {
-        "status": "ok" if WAREHOUSE_PATH.is_file() else "degraded",
-        "warehouse": {"available": WAREHOUSE_PATH.is_file(), "table_count": len(tables), "tables": tables},
+        "status": "ok" if available and all(tables.values()) else "degraded",
+        "warehouse": {
+            "available": available,
+            "table_count": len(tables),
+            "tables": tables,
+        },
         "integrations": {
             "gemini_configured": bool(os.getenv("GEMINI_API_KEY")),
-            "mysql_configured": bool(os.getenv("VEGA_MYSQL_PASSWORD") or os.getenv("MYSQL_PASSWORD")),
-            "jwt_auth_enabled": os.getenv("VEGA_AUTH_ENABLED", "false").lower() in {"true", "1", "yes", "on"},
         },
-        "last_etl_run": runs[0] if runs else None,
+        "dataset_updated_at": _last_updated(),
     }

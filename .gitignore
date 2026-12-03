@@ -8,7 +8,9 @@ __pycache__/
 veri_ambari.db
 data/processed/*.preclean-*.db
 data/raw/
+data/public_datasets/
 data/processed/
 data/source_api/
 rag/vectorstore/
+rag/retail_vectorstore/
 models/

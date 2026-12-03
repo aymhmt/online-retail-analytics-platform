@@ -2,8 +2,16 @@ from __future__ import annotations
 
 import sqlite3
 from datetime import datetime, timezone
+import os
+from pathlib import Path
 
-from api.services.warehouse import WAREHOUSE_PATH
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PLATFORM_LOGS_PATH = Path(
+    os.getenv(
+        "RETAIL_PLATFORM_DB_PATH",
+        str(PROJECT_ROOT / "data" / "processed" / "platform_logs.db"),
+    )
+).expanduser()
 
 LOG_TABLE = "platform_request_logs"
 
@@ -15,13 +23,11 @@ def record_request_log(
     path: str,
     status_code: int,
     duration_ms: float,
-    role: str | None = None,
 ) -> None:
     """Persist request metadata only; never store query parameters, bodies, or secrets."""
-    if not WAREHOUSE_PATH.is_file():
-        return
+    PLATFORM_LOGS_PATH.parent.mkdir(parents=True, exist_ok=True)
     try:
-        with sqlite3.connect(WAREHOUSE_PATH, timeout=2) as connection:
+        with sqlite3.connect(PLATFORM_LOGS_PATH, timeout=2) as connection:
             connection.execute(
                 f"""
                 CREATE TABLE IF NOT EXISTS {LOG_TABLE} (
@@ -31,8 +37,7 @@ def record_request_log(
                     method TEXT NOT NULL,
                     path TEXT NOT NULL,
                     status_code INTEGER NOT NULL,
-                    duration_ms REAL NOT NULL,
-                    role TEXT
+                    duration_ms REAL NOT NULL
                 )
                 """
             )
@@ -42,8 +47,8 @@ def record_request_log(
             connection.execute(
                 f"""
                 INSERT INTO {LOG_TABLE}
-                    (occurred_at, request_id, method, path, status_code, duration_ms, role)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                    (occurred_at, request_id, method, path, status_code, duration_ms)
+                VALUES (?, ?, ?, ?, ?, ?)
                 """,
                 (
                     datetime.now(timezone.utc).isoformat(),
@@ -52,7 +57,6 @@ def record_request_log(
                     path[:300],
                     int(status_code),
                     max(float(duration_ms), 0),
-                    role[:32] if role else None,
                 ),
             )
             connection.execute(
@@ -65,9 +69,9 @@ def record_request_log(
 def list_request_logs(limit: int = 100, offset: int = 0, status_code: int | None = None) -> dict:
     if not 1 <= limit <= 500 or offset < 0:
         raise ValueError("limit 1-500 arasında ve offset negatif olmayan bir değer olmalıdır.")
-    if not WAREHOUSE_PATH.is_file():
+    if not PLATFORM_LOGS_PATH.is_file():
         return {"total": 0, "limit": limit, "offset": offset, "items": []}
-    with sqlite3.connect(WAREHOUSE_PATH, timeout=2) as connection:
+    with sqlite3.connect(PLATFORM_LOGS_PATH, timeout=2) as connection:
         connection.row_factory = sqlite3.Row
         exists = connection.execute(
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",
@@ -81,7 +85,7 @@ def list_request_logs(limit: int = 100, offset: int = 0, status_code: int | None
         ).fetchone()[0]
         rows = connection.execute(
             f"""
-            SELECT occurred_at, request_id, method, path, status_code, duration_ms, role
+            SELECT occurred_at, request_id, method, path, status_code, duration_ms
             FROM {LOG_TABLE}
             WHERE (? IS NULL OR status_code=?)
             ORDER BY log_id DESC LIMIT ? OFFSET ?

@@ -7,7 +7,7 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, FiniteFloat
 
-from api.services.ai_tools import analyze_chart, route_question
+from api.services.retail_ai_tools import analyze_chart, route_question
 from api.services.warehouse import PROJECT_ROOT
 from scripts.rag_config import get_gemini_model
 
@@ -31,7 +31,7 @@ class ChartAnalysisRequest(BaseModel):
 
 @lru_cache(maxsize=1)
 def _get_sql_agent():
-    from scripts.sql_agent import SQLAgent
+    from scripts.retail_sql_agent import SQLAgent
 
     def generate_with_gemini(system: str, user: str) -> str:
         api_key = os.getenv("GEMINI_API_KEY")

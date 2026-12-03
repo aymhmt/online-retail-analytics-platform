@@ -10,7 +10,7 @@ from rag_utils import chunk_markdown, get_embedding_model, get_or_create_collect
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Vega Finans RAG doküman indeksleyici")
+    parser = argparse.ArgumentParser(description="RetailLens RAG doküman indeksleyici")
     parser.add_argument(
         "--docs-dir",
         type=Path,
@@ -77,7 +77,7 @@ def main() -> int:
     args = parse_args()
 
     log.info("=" * 60)
-    log.info("VEGA FİNANS - RAG INGEST")
+    log.info("RETAILLENS - RAG INGEST")
     log.info("=" * 60)
 
     try:

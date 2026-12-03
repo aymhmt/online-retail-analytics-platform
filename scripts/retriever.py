@@ -14,7 +14,7 @@ from rag_utils import (
     log,
 )
 
-VEGA_NAME = "VEGA FİNANS AI ASİSTANI"
+RETAIL_LENS_NAME = "RETAILLENS AI ASİSTANI"
 
 DEFAULT_TOP_K = RETRIEVAL.top_k
 
@@ -257,8 +257,8 @@ def parse_args() -> argparse.Namespace:
 
     parser = argparse.ArgumentParser(
         description=(
-            "Vega Finans kurumsal "
-            "RAG AI asistanı."
+            "RetailLens perakende analitiği "
+            "RAG asistanı."
         )
     )
 
@@ -301,7 +301,7 @@ def print_header() -> None:
 
     print()
     print("=" * 70)
-    print(VEGA_NAME)
+    print(RETAIL_LENS_NAME)
     print("=" * 70)
 
 

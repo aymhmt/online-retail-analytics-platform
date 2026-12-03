@@ -7,189 +7,139 @@ from pathlib import Path
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 WEB_ROOT = PROJECT_ROOT / "dashboard" / "web"
 TEMPLATE_ROOT = PROJECT_ROOT / "api" / "templates"
-VEGA_VERSION = os.getenv("VEGA_VERSION", str(int(time.time())))
+RETAIL_VERSION = os.getenv("RETAIL_VERSION", str(int(time.time())))
 load_dotenv(PROJECT_ROOT / ".env")
-load_dotenv(PROJECT_ROOT / ".env.auth")
 
 from api.routes.ai import router as ai_router
-from api.routes.analytics import router as analytics_router
-from api.routes.ml import router as ml_router
-from api.routes.operations import router as operations_router
-from api.routes.governance import router as governance_router
-from api.routes.auth import router as auth_router
-from api.routes.synthetic_sources import router as synthetic_sources_router
-from api.services.auth import AuthenticationConfigurationError, auth_enabled, decode_access_token, permission_for_path, role_can_access
+from api.routes.retail_analytics import router as retail_analytics_router
+from api.routes.retail_governance import router as retail_governance_router
+from api.routes.retail_ml import router as ml_router
 from api.services.warehouse import get_table_counts
 from api.services.platform_logs import record_request_log
 
 app = FastAPI(
-	title="Vega Finans Enterprise Data & AI Intelligence Platform",
-	description="Analitik, veri ambarı ve AI analist servisleri.",
+	title="RetailLens",
+	description="UCI Online Retail verisi için satış, ürün ve müşteri aktivite analitiği.",
 	version="1.0.0",
 )
 templates = Jinja2Templates(directory=str(TEMPLATE_ROOT))
-AI_ML_GROUP_TITLE = "AI & ML"
-
 PAGE_DEFINITIONS = {
 	"overview": {
-		"title": "Genel Bakış",
-		"subtitle": "Finansal verilerin birleşik özeti",
+		"title": "Yönetici Özeti",
+		"subtitle": "Satış, ürün ve müşteri içgörüleri · tarihsel veri",
 		"path": "/",
 		"label": "Genel Bakış",
 		"group": None,
 	},
-	"transactions": {
-		"title": "Transactions",
-		"subtitle": "İşlem hacmi, kanallar ve tür dağılımları",
-		"path": "/transactions",
-		"label": "Transactions",
+	"sales": {
+		"title": "Satış ve İade Analizi",
+		"subtitle": "Fatura, net satış ve iade eğilimleri (GBP)",
+		"path": "/sales",
+		"label": "Satış & İadeler",
 		"group": "BUSINESS",
 	},
-	"expenses": {
-		"title": "Expenses",
-		"subtitle": "Departman ve kategori bazında harcama görünümü",
-		"path": "/expenses",
-		"label": "Expenses",
+	"customers": {
+		"title": "Müşteri Analizi",
+		"subtitle": "Pseudonim müşteri kimlikleri ve satın alma davranışı",
+		"path": "/customers",
+		"label": "Müşteriler",
 		"group": "BUSINESS",
 	},
-	"portfolio": {
-		"title": "Customer Intelligence",
-		"subtitle": "Müşteri profili ve hesap portföyü",
-		"path": "/portfolio",
-		"label": "Customer Intelligence",
-		"group": AI_ML_GROUP_TITLE,
+	"products": {
+		"title": "Ürün Performansı",
+		"subtitle": "Ürün bazında sipariş, adet ve net satış",
+		"path": "/products",
+		"label": "Ürün Performansı",
+		"group": "BUSINESS",
 	},
 	"activity": {
-		"title": "İşlem Kırılımları",
-		"subtitle": "İşlem, kanal ve kategori karşılaştırmaları",
+		"title": "Müşteri Aktivitesi",
+		"subtitle": "Gözlem dönemi sonuna göre tarihsel recency sinyali",
 		"path": "/activity",
-		"label": "İşlem Kırılımları",
-		"group": "BUSINESS",
-	},
-	"records": {
-		"title": "Son Kayıtlar",
-		"subtitle": "Müşteriyle ilişkilendirilmiş işlem kayıtları",
-		"path": "/records",
-		"label": "Son Kayıtlar",
+		"label": "Müşteri Aktivitesi",
 		"group": "BUSINESS",
 	},
 	"anomalies": {
-		"title": "İşlem Anomalileri",
-		"subtitle": "İşlem tutarlarında sıra dışı örüntüler",
+		"title": "Aykırı Satışlar",
+		"subtitle": "İstatistiksel inceleme gerektirebilecek satış satırları",
 		"path": "/anomalies",
-		"label": "İşlem Anomalileri",
-		"group": "BUSINESS",
+		"label": "Aykırı Satışlar",
+		"group": "MODELLER",
 	},
 	"quality": {
-		"title": "Data Quality",
-		"subtitle": "Ambar tabloları için doğruluk, eksiklik ve bütünlük özeti",
+		"title": "Veri Kalitesi",
+		"subtitle": "Kaynak kayıtları, ilişkiler ve tutar doğrulamaları",
 		"path": "/data-quality",
-		"label": "Data Quality",
+		"label": "Veri Kalitesi",
 		"group": "DATA",
 	},
-	"etl": {
-		"title": "ETL Jobs",
-		"subtitle": "Veri yükleme geçmişi, süreler ve kayıt sayaçları",
-		"path": "/etl-monitoring",
-		"label": "ETL Jobs",
-		"group": "SYSTEM",
-	},
 	"lineage": {
-		"title": "Data Lineage",
-		"subtitle": "Kaynaklardan analitik çıktılara veri akışı",
+		"title": "Veri Akış Haritası",
+		"subtitle": "UCI kaynağından analitik ambarına dönüşüm adımları",
 		"path": "/lineage",
-		"label": "Data Lineage",
+		"label": "Veri Kökeni",
 		"group": "DATA",
 	},
 	"catalog": {
-		"title": "Data Catalog",
-		"subtitle": "Ambar tabloları, kolon tanımları ve veri sözlüğü",
+		"title": "Veri Sözlüğü",
+		"subtitle": "Perakende veri ambarı tabloları ve alan tanımları",
 		"path": "/catalog",
-		"label": "Data Catalog",
+		"label": "Veri Kataloğu",
 		"group": "DATA",
 	},
-	"customers": {
-		"title": "Customers",
-		"subtitle": "Müşteri kayıtlarında arama ve Customer 360 görünümü",
-		"path": "/customers",
-		"label": "Customers",
-		"group": "BUSINESS",
-	},
 	"segments": {
-		"title": "Customer Segmentation",
-		"subtitle": "İşlem ve bakiye davranışlarına göre müşteri kümeleri",
+		"title": "Müşteri Segmentleri",
+		"subtitle": "Recency, sipariş sıklığı ve parasal değere göre keşifsel kümeler",
 		"path": "/segments",
-		"label": "Segmentation",
-		"group": AI_ML_GROUP_TITLE,
-	},
-	"churn": {
-		"title": "Churn Tahmini",
-		"subtitle": "İnaktivite proxy’sine dayalı risk puanları ve açıklayıcı faktörler",
-		"path": "/churn",
-		"label": "Churn Tahmini",
-		"group": "BUSINESS",
+		"label": "Müşteri Segmentleri",
+		"group": "MODELLER",
 	},
 	"forecast": {
-		"title": "Forecasting",
-		"subtitle": "Geçmiş işlem ve gider serilerinden kısa vadeli tahminler",
+		"title": "Satış Tahmini",
+		"subtitle": "Aylık satış serisi için geriye dönük testli baz modeller",
 		"path": "/forecast",
-		"label": "Forecasting",
-		"group": AI_ML_GROUP_TITLE,
+		"label": "Satış Tahmini",
+		"group": "MODELLER",
 	},
-	"data_sources": {
-		"title": "Data Sources",
-		"subtitle": "Kaynak bağlantılarının yapılandırma durumu",
+	"sources": {
+		"title": "Veri Kaynağı",
+		"subtitle": "Resmî veri kümesi, lisans ve kapsam bilgisi",
 		"path": "/data-sources",
-		"label": "Data Sources",
+		"label": "Veri Kaynağı",
 		"group": "DATA",
 	},
 	"warehouse": {
-		"title": "Data Warehouse",
-		"subtitle": "Ambar tabloları, kayıt adetleri ve güncelleme bilgisi",
+		"title": "Veri Ambarı",
+		"subtitle": "Yıldız şema, kayıt sayıları ve aktarım sürümü",
 		"path": "/data-warehouse",
-		"label": "Data Warehouse",
+		"label": "Veri Ambarı",
 		"group": "DATA",
 	},
-	"accounts": {
-		"title": "Accounts",
-		"subtitle": "Hesap portföyü, durum ve bakiye bilgileri",
-		"path": "/accounts",
-		"label": "Accounts",
-		"group": "BUSINESS",
-	},
-	"revenue": {
-		"title": "Revenue",
-		"subtitle": "Pozitif işlem tutarlarından hesaplanan gelir proxy’si",
-		"path": "/revenue",
-		"label": "Revenue",
-		"group": "BUSINESS",
-	},
 	"system": {
-		"title": "API Health",
-		"subtitle": "API, veri ambarı ve entegrasyon durumları",
+		"title": "Sistem Sağlığı",
+		"subtitle": "API ve veri ambarı bağlantı durumu",
 		"path": "/system-health",
-		"label": "API Health",
+		"label": "Sistem Durumu",
 		"group": "SYSTEM",
 	},
 	"logs": {
-		"title": "Logs",
-		"subtitle": "Request ID, API yanıtı ve servis süresi kayıtları",
+		"title": "İstek Kayıtları",
+		"subtitle": "API istek kimliği, yanıt durumu ve servis süresi",
 		"path": "/logs",
-		"label": "Logs",
+		"label": "İstek Kayıtları",
 		"group": "SYSTEM",
 	},
 	"analyst": {
-		"title": "AI Analist",
-		"subtitle": "Veri ambarı ve şirket dokümanlarına soru sorun",
+		"title": "Veri Analisti",
+		"subtitle": "Perakende satış verisine ve dokümanlara soru sorun",
 		"path": "/analyst",
-		"label": "AI ANALYST",
+		"label": "AI Analist",
 		"group": None,
 	},
 }
@@ -197,7 +147,7 @@ PAGE_DEFINITIONS = {
 allowed_origins = [
 	origin.strip()
 	for origin in os.getenv(
-		"VEGA_CORS_ORIGINS",
+		"RETAIL_CORS_ORIGINS",
 		"http://localhost:5173,http://127.0.0.1:5173",
 	).split(",")
 	if origin.strip()
@@ -205,60 +155,29 @@ allowed_origins = [
 app.add_middleware(
 	CORSMiddleware,
 	allow_origins=allowed_origins,
-	allow_credentials=True,
 	allow_methods=["GET", "POST"],
 	allow_headers=["*"],
 )
 
-app.include_router(analytics_router, prefix="/api")
+app.include_router(retail_analytics_router, prefix="/api")
 app.include_router(ai_router, prefix="/api")
 app.include_router(ml_router, prefix="/api")
-app.include_router(operations_router, prefix="/api")
-app.include_router(governance_router, prefix="/api")
-app.include_router(auth_router, prefix="/api")
-app.include_router(synthetic_sources_router, prefix="/api")
+app.include_router(retail_governance_router, prefix="/api")
 app.mount("/assets", StaticFiles(directory=WEB_ROOT), name="assets")
 
 logging.basicConfig(
-	level=os.getenv("VEGA_LOG_LEVEL", "INFO"),
+	level=os.getenv("RETAIL_LOG_LEVEL", "INFO"),
 	format="%(asctime)s %(levelname)s %(name)s %(message)s",
 )
-request_logger = logging.getLogger("finance.request")
+request_logger = logging.getLogger("retail.request")
 
 
 @app.middleware("http")
-async def request_observability_and_rbac(request: Request, call_next):
+async def request_observability(request: Request, call_next):
 	request_id = request.headers.get("x-request-id") or str(uuid.uuid4())
 	request.state.request_id = request_id
 	started = time.perf_counter()
 	path = request.url.path
-
-	if auth_enabled() and path.startswith("/api/") and path != "/api/auth/login":
-		authorization = request.headers.get("authorization", "")
-		if not authorization.startswith("Bearer "):
-			return JSONResponse(
-				status_code=401,
-				content={"detail": "Bearer token gereklidir.", "request_id": request_id},
-				headers={"WWW-Authenticate": "Bearer", "X-Request-ID": request_id},
-			)
-		try:
-			user = decode_access_token(authorization.removeprefix("Bearer ").strip())
-		except AuthenticationConfigurationError as error:
-			return JSONResponse(status_code=503, content={"detail": str(error), "request_id": request_id})
-		except Exception:
-			return JSONResponse(
-				status_code=401,
-				content={"detail": "Bearer token geçersiz veya süresi dolmuş.", "request_id": request_id},
-				headers={"WWW-Authenticate": "Bearer", "X-Request-ID": request_id},
-			)
-		permission = permission_for_path(path)
-		if not role_can_access(user["role"], permission):
-			return JSONResponse(
-				status_code=403,
-				content={"detail": "Bu işlem için rolünüz yetkili değil.", "request_id": request_id},
-				headers={"X-Request-ID": request_id},
-			)
-		request.state.user = user
 
 	try:
 		response = await call_next(request)
@@ -268,14 +187,12 @@ async def request_observability_and_rbac(request: Request, call_next):
 		raise
 	response.headers["X-Request-ID"] = request_id
 	response.headers["X-Process-Time-Ms"] = str(round((time.perf_counter() - started) * 1000, 2))
-	user = getattr(request.state, "user", None)
 	record_request_log(
 		request_id=request_id,
 		method=request.method,
 		path=path,
 		status_code=response.status_code,
 		duration_ms=float(response.headers["X-Process-Time-Ms"]),
-		role=user.get("role") if user else None,
 	)
 	request_logger.info("request_complete request_id=%s method=%s path=%s status=%s duration_ms=%s", request_id, request.method, path, response.status_code, response.headers["X-Process-Time-Ms"])
 	return response
@@ -297,31 +214,35 @@ def health_check():
 	return {"status": "ok", "warehouse": "ready", "tables": tables}
 
 
-@app.get("/login", response_class=HTMLResponse, include_in_schema=False)
-def read_login():
-	return HTMLResponse((TEMPLATE_ROOT / "login.html").read_text(encoding="utf-8"))
-
-
 def render_page(request: Request, page: str):
 	definition = PAGE_DEFINITIONS[page]
 	nav_groups = [
-		{"title": "DATA", "items": [PAGE_DEFINITIONS[key] for key in ("quality", "lineage", "catalog", "data_sources", "warehouse")]},
-		{"title": "BUSINESS", "items": [PAGE_DEFINITIONS[key] for key in ("transactions", "expenses", "activity", "records", "customers", "accounts", "anomalies", "churn", "revenue")]},
-		{"title": AI_ML_GROUP_TITLE, "items": [PAGE_DEFINITIONS[key] for key in ("portfolio", "segments", "forecast")]},
-		{"title": "SYSTEM", "items": [PAGE_DEFINITIONS[key] for key in ("system", "etl", "logs")]},
+		{
+			"key": "business",
+			"title": "TİCARİ ANALİZ",
+			"items": [PAGE_DEFINITIONS[key] for key in ("sales", "products", "customers")],
+		},
+		{
+			"key": "models",
+			"title": "MODELLER",
+			"items": [PAGE_DEFINITIONS[key] for key in ("segments", "forecast", "anomalies")],
+		},
+		{
+			"key": "data",
+			"title": "VERİ",
+			"items": [PAGE_DEFINITIONS[key] for key in ("quality", "sources", "warehouse")],
+		},
 	]
 	return templates.TemplateResponse(
 		request=request,
-		name="page.html",
+		name="retail.html",
 		context={
 			"page": page,
 			"page_title": definition["title"],
 			"page_subtitle": definition["subtitle"],
-			"nav_items": list(PAGE_DEFINITIONS.values()),
 			"nav_groups": nav_groups,
 			"overview_item": PAGE_DEFINITIONS["overview"],
-			"analyst_item": PAGE_DEFINITIONS["analyst"],
-			"app_version": VEGA_VERSION,
+			"app_version": RETAIL_VERSION,
 		},
 	)
 
